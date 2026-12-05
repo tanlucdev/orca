@@ -1,3 +1,4 @@
+import { relayedLaneOpen } from './relayed-binary-lanes'
 import { GITHUB_EXACT_OPERATION_UNSUPPORTED } from '../../../shared/github/work-items/work-item-target'
 import type { RemoteRuntimePassthroughSocket } from '../../../shared/remote-runtime/remote-runtime-passthrough-socket'
 import {
@@ -17,7 +18,7 @@ export async function runRelayedRequestPreflight(args: {
   hosts: MobileDesktopRelayHosts
   prepareBrowserHost?: (host: MobileDesktopRelayHost) => Promise<string | null>
   link: RelayLink
-  request: { id: string; method: string }
+  request: { id: string; method: string; binaryChannel?: unknown }
   outgoing: string
   socket: RemoteRuntimePassthroughSocket
   host: MobileDesktopRelayHost
@@ -29,7 +30,8 @@ export async function runRelayedRequestPreflight(args: {
   const isActive = () => isCurrent() && !pendingGeneration?.canceled
   let outgoing = args.outgoing
   try {
-    if (!isActive()) {
+    // Its channel closed while the link opened: the queued request is cancelled, never sent.
+    if (!isActive() || !relayedLaneOpen(link, request)) {
       return null
     }
     if (request.method === 'status.get') {
